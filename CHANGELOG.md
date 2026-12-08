@@ -3,6 +3,30 @@
 All notable changes to `dsh-host-ops` are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-08
+
+Feature release: session-level Agent Teams control and a deployment-accurate preset roster.
+
+### Added
+
+- **`team` action** — `dsh_session_manage` can query or toggle Agent Teams shared task-board
+  mode for a live root session (`sessionId` optional: defaults to the current session; omit
+  `enabled` to query). Enabling unlocks the four `team_task_*` tools and the Team prompt policy
+  at the next step; disabling keeps existing tasks and subagents. Child sessions can query the
+  shared selection but cannot toggle it; unloaded sessions are refused with a clear error.
+- **`presets` action** — read-only roster of the deployment's agent presets (`id`, `name`,
+  `description`, `order`, default/broken markers) read from `agentPresets.list()` on every call.
+  The `agentPreset` parameter description no longer hardcodes official preset names; it tells
+  the model to call `presets` first and pass one of the returned ids.
+
+### Changed
+
+- **Headless boundary documented** — README explains that a deployment with no approval
+  answerer refuses writes (fail-closed) while read-only actions keep working (backlog B5).
+- **Team result copy** — removed an unverified provider-cache claim; the result now states only
+  what the service guarantees (next-step availability, task and subagent retention).
+- **Gate counts** — logic suite 433 checks, schema suite 68 checks.
+
 ## [0.2.1] — 2026-11-16
 
 Tooling/packaging release: **no runtime behavior change**. Only the repository's presentation

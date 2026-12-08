@@ -3,6 +3,30 @@
 > **2026-11-16 status:** npm `latest` and `next` are both **0.2.1**. The daily Desktop profile
 > is on 0.2.1. Git tag `v0.2.1` is pushed and the GitHub Release is published.
 
+> **2026-12-08 status:** 0.3.0 (`team` + `presets`) is the release candidate. npm `latest` and
+> `next` still point at 0.2.1 until the publish step below completes.
+
+## 0.3.0 (release candidate, 2026-12-08)
+
+Feature release: session-level Agent Teams control and a deployment-accurate preset roster.
+
+- [x] G0: `npm test` — 433/433 logic, 68/68 schema, A=0/B=0/C=2, presentation/meta OK,
+      standards lock OK; `node --check lib/index.js` and `git diff --check` pass.
+- [x] G1: `npm pack` → `dsh-host-ops-0.3.0.tgz` (13 files, 77,256 B); clean install in an
+      empty directory; `node --check` OK; installed version 0.3.0.
+- [x] G1.5: **N/A** — no plugin-written startup document; config writes still use the
+      official `configEditor.edit()`.
+- [x] G2: isolated staging home created from the shipped `web` template and the candidate
+      tarball installed; `--dump-config` shows the `host-ops` row and the profile pins
+      `dsh-host-ops 0.3.0` from the tarball. Runtime traffic is dogfooded in the daily
+      profile in G4 because the isolated home has no model credentials.
+- [x] G2.5: tested-version move `0.2.2-rc.3 → 0.2.2-rc.5`: two guide entries reviewed (refusal
+      code, web-search default), 0 code changes; `--strict` exits 0 with
+      [`upgrade-ack.json`](./upgrade-ack.json). `engines.dsh` / peers already cover rc.5.
+- [ ] G3: `npm publish --tag next`; verify registry; promote `latest`.
+- [ ] G4: daily profile update via `plugin_manager`; read-only dogfood of `presets` and
+      `team`; Git tag `v0.3.0` + GitHub Release; rollback command recorded.
+
 ## 0.2.1 (published, 2026-11-16)
 
 Tooling/packaging patch; no runtime behavior change.

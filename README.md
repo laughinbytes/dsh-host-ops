@@ -11,12 +11,13 @@ localized detail documents in [`docs/detail.md`](./docs/detail.md) /
 
 Three host-side tools that expose DSH's own operations to an agent. All calls go through DSH
 services (`workspaceRegistry`, `sessionController`, `sessionQuery`, `sessionTitle`, `agents`,
-`configEditor`, `approval`); the plugin never edits DSH's files directly.
+`agentPresets`, `agentTeams`, `configEditor`, `approval`); the plugin never edits DSH's files
+directly.
 
 | Tool | Operations |
 | --- | --- |
 | `dsh_workspace_manage` | `list`, `get`, `create`, `rename`, `reorder`, `remove` (remove only unregisters — files, sessions and history stay) |
-| `dsh_session_manage` | `list`, `get`, `search`, `read`, `start`, `send`, `steer`, `queue`, `wait`, `notify`, `fork`, `attach`, `rename`, `reorder`, `sort`, `pin`, `unpin`, `archive`, `unarchive`, `cancel`, `model` |
+| `dsh_session_manage` | `list`, `get`, `search`, `read`, `start`, `send`, `steer`, `queue`, `wait`, `notify`, `fork`, `attach`, `rename`, `reorder`, `sort`, `pin`, `unpin`, `archive`, `unarchive`, `cancel`, `model`, `presets`, `team` |
 | `dsh_config_manage` | `list`, `get`, `set`, `reset`, `revert`, `history` — config of any editable row in the current profile (DSH core rows and installed plugin rows alike) |
 
 ### Delivery semantics
@@ -62,6 +63,10 @@ on/off switch.
   recomputed from current state, so changes made in between refuse the write (TOCTOU).
 - **Approval**: `approval.request` must return `allowed-once`; a missing approval channel
   fails closed.
+- **No approval channel, no writes**: in a headless / unattended deployment (nobody answers
+  the approval prompt), config writes are refused; read-only actions keep working. To allow
+  writes, configure an approval answerer on the deployment side (a human approver or the
+  machine auto-review).
 - **Audit**: every applied write is recorded for the current runtime (last 100, in memory;
   cleared when the plugin reloads) with the before/after overrides; the tool result also
   contains a receipt with original values (sensitive fields masked) and recovery steps.
@@ -81,17 +86,18 @@ on/off switch.
 
 ## Compatibility and limits
 
-DSH `>=0.2.1-rc.2` or `>=0.2.2-rc.1` (tested on `0.2.2-rc.3`); Node `>=22.19.0`; verified on
+DSH `>=0.2.1-rc.2` or `>=0.2.2-rc.1` (tested on `0.2.2-rc.5`); Node `>=22.19.0`; verified on
 macOS Desktop, other platforms untested. Audit history is in-memory for the current runtime
 (last 100 writes; cleared when the plugin reloads). Config
 edits cover existing rows' top-level fields only. The plugin cannot install/enable plugin
-bundles, edit agent presets, or write DSH storage files directly.
+bundles, edit agent presets (it can list the deployment's roster read-only), or write DSH
+storage files directly.
 
 ## Verify
 
 ```bash
-node scripts/verify-dsh-host-ops.mjs         # logic suite (fake DSH services), 413 checks
-node scripts/verify-dsh-host-ops-schema.mjs  # schema suite (real @deepseek-ai/dsh-tools), 64 checks
+node scripts/verify-dsh-host-ops.mjs         # logic suite (fake DSH services), 433 checks
+node scripts/verify-dsh-host-ops-schema.mjs  # schema suite (real @deepseek-ai/dsh-tools), 68 checks
 ```
 
 In an installed profile, ask the agent to “list my workspaces” — the tools answering without

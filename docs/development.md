@@ -3,8 +3,8 @@
 ## Test suites
 
 ```bash
-node scripts/verify-dsh-host-ops.mjs         # logic suite (fake DSH services), 413 checks
-node scripts/verify-dsh-host-ops-schema.mjs  # schema suite (real @deepseek-ai/dsh-tools), 64 checks
+node scripts/verify-dsh-host-ops.mjs         # logic suite (fake DSH services), 433 checks
+node scripts/verify-dsh-host-ops-schema.mjs  # schema suite (real @deepseek-ai/dsh-tools), 68 checks
 ```
 
 The logic suite stubs the DSH services and the in-process event bus; the schema suite compiles

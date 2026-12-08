@@ -10,12 +10,12 @@
 
 三个宿主侧工具，把 DSH 自己的操作暴露给 Agent。所有调用都走 DSH 服务
 （`workspaceRegistry` / `sessionController` / `sessionQuery` / `sessionTitle` / `agents` /
-`configEditor` / `approval`），插件从不直接改 DSH 的文件。
+`agentPresets` / `agentTeams` / `configEditor` / `approval`），插件从不直接改 DSH 的文件。
 
 | 工具 | 操作 |
 | --- | --- |
 | `dsh_workspace_manage` | `list`、`get`、`create`、`rename`、`reorder`、`remove`（remove 只取消登记，不删文件/会话/历史） |
-| `dsh_session_manage` | `list`、`get`、`search`、`read`、`start`、`send`、`steer`、`queue`、`wait`、`notify`、`fork`、`attach`、`rename`、`reorder`、`sort`、`pin`、`unpin`、`archive`、`unarchive`、`cancel`、`model` |
+| `dsh_session_manage` | `list`、`get`、`search`、`read`、`start`、`send`、`steer`、`queue`、`wait`、`notify`、`fork`、`attach`、`rename`、`reorder`、`sort`、`pin`、`unpin`、`archive`、`unarchive`、`cancel`、`model`、`presets`、`team` |
 | `dsh_config_manage` | `list`、`get`、`set`、`reset`、`revert`、`history`——当前 profile 里任意可编辑行（DSH 核心行与已安装插件行一样）的配置 |
 
 ### 投递语义
@@ -52,6 +52,8 @@ dsh plugin --profile desktop add dsh-host-ops
 
 - **预览凭证**：写入必须带预览返回的 token；写入时用当前状态重算，期间被改动就拒绝（TOCTOU）；
 - **审批**：`approval.request` 必须返回 `allowed-once`；没有审批通道时 fail-closed；
+- **没有审批通道就不写**：headless / 无人值守部署（没人回答审批弹窗）里，配置写入会被拒绝；
+  只读动作照常可用。要允许写入，需在部署侧配置审批回答者（人工审批或机器自动审查）；
 - **审计**：每次成功写入都记录（最多 100 条，仅当前运行期；插件重载后清空）改前/改后的覆盖值；
   工具结果里附带收据（原始值（敏感字段已掩码）+ 恢复步骤）；
 - **回滚**：按 `auditId` 做冲突检测回滚（仅当前运行期）；字段现状不一致时拒绝并列出冲突；
@@ -68,15 +70,16 @@ dsh plugin --profile desktop add dsh-host-ops
 
 ## 兼容性与限制
 
-DSH `>=0.2.1-rc.2` 或 `>=0.2.2-rc.1`（在 `0.2.2-rc.3` 验证）；Node `>=22.19.0`；仅在
+DSH `>=0.2.1-rc.2` 或 `>=0.2.2-rc.1`（在 `0.2.2-rc.5` 验证）；Node `>=22.19.0`；仅在
 macOS Desktop 实测，其他平台未验证。审计是内存环形（最近 100 条，仅当前运行期；重载后清空）。
-配置只支持改已存在行的顶层字段。不能安装/启用插件、不能改 agent preset、不直接写 DSH 存储文件。
+配置只支持改已存在行的顶层字段。不能安装/启用插件、不能改 agent preset（可以只读列出部署的
+preset roster）、不直接写 DSH 存储文件。
 
 ## 验证
 
 ```bash
-node scripts/verify-dsh-host-ops.mjs         # 逻辑验证（假 DSH 服务），413 项
-node scripts/verify-dsh-host-ops-schema.mjs  # schema 验证（真实 dsh-tools），64 项
+node scripts/verify-dsh-host-ops.mjs         # 逻辑验证（假 DSH 服务），433 项
+node scripts/verify-dsh-host-ops-schema.mjs  # schema 验证（真实 dsh-tools），68 项
 ```
 
 在已安装的 profile 里让 Agent“列一下我的工作区”，工具正常返回即端到端冒烟通过。

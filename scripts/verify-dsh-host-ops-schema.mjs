@@ -226,7 +226,7 @@ if (sessionTool !== undefined) {
   const expected = [
     'list', 'get', 'start', 'send', 'steer', 'cancel', 'wait', 'notify',
     'queue', 'search', 'read', 'fork', 'attach', 'rename', 'reorder', 'sort', 'pin', 'unpin',
-    'archive', 'unarchive', 'openPath', 'model',
+    'archive', 'unarchive', 'openPath', 'model', 'presets', 'team',
   ]
   check(
     JSON.stringify(parameters.properties.action.enum) === JSON.stringify(expected),
@@ -295,6 +295,24 @@ if (sessionTool !== undefined) {
     parameters.properties.queueAction.description.includes('ALREADY pending')
       && parameters.properties.queueAction.description.includes('never adds a new message'),
     'queueAction 参数描述写明它不新增消息',
+  )
+  check(
+    parameters.properties.enabled?.type === 'boolean',
+    'team.enabled 参数编译成 boolean',
+  )
+  check(
+    /TEAM MODE/.test(actionDescription) && /shared task-board/.test(actionDescription),
+    'action 参数描述写明 team 模式开关语义',
+  )
+  check(
+    /PRESET ROSTER/.test(actionDescription) && /read-only/.test(actionDescription),
+    'action 参数描述写明 presets 只读 roster 语义',
+  )
+  check(
+    parameters.properties.agentPreset.description.includes('`presets`')
+      && !/`cordis`|`ptc`|`minimal`|`standard`/.test(parameters.properties.agentPreset.description),
+    'agentPreset 描述改为先查 presets，不再硬编码官方 preset 名',
+    parameters.properties.agentPreset.description,
   )
 }
 

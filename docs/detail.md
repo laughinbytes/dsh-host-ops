@@ -11,6 +11,8 @@ those controls, and puts a review step in front of the risky ones.
 - “Group the ungrouped sessions under the workspaces that match their directories.”
 - “Go to session-xxx, ask it to run the tests, and bring me the summary when it finishes.”
 - “Change session-query-sqlite's openAt to never — show me the preview first.”
+- “Turn on Agent Teams for this session, then split the work into shared tasks.”
+- “Which presets does this deployment offer? Start the next session with the right one.”
 
 ## Why it is safe
 

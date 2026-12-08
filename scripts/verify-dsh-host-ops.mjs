@@ -2197,6 +2197,136 @@ console.log('\n[配置] 危险行预警与敏感字段拦截')
   check(strictCtx.__tools.get('dsh_workspace_manage') !== undefined, 'strict 模式仍正常注册工具')
 }
 
+// I. 会话级 Agent Teams 按需查询与开关（action: 'team'）
+console.log('\n[会话] Agent Teams 按需开关（action: team）')
+{
+  const teamWorld = makeWorld()
+  const rootAgent = { id: 's-a1', session: { id: 's-a1', header: { id: 's-a1' } } }
+  const otherRoot = { id: 's-a2', session: { id: 's-a2', header: { id: 's-a2' } } }
+  const childAgent = { id: 's-b2', session: { id: 's-b2', header: { id: 's-b2', origin: 'subagent' } } }
+  const teamState = new Map([['s-a1', false], ['s-a2', true]])
+  const setCalls = []
+  const subagents = {
+    rootOf: (agent) => (agent === childAgent ? rootAgent : agent),
+  }
+  const agentTeams = {
+    isEnabled: (agent) => teamState.get(subagents.rootOf(agent).id) === true,
+    setEnabled: async (agent, enabled) => {
+      const root = subagents.rootOf(agent)
+      if (root !== agent) throw new Error('TEAM_LEAD_REQUIRED')
+      setCalls.push([agent.id, enabled])
+      teamState.set(agent.id, enabled)
+    },
+  }
+  const liveMap = new Map([['s-a1', rootAgent], ['s-a2', otherRoot], ['s-b2', childAgent]])
+  const teamCtx = makeCtx(teamWorld, {
+    agentTeams,
+    subagents,
+    agents: { get: (id) => liveMap.get(id), list: () => [...liveMap.values()] },
+  })
+  await loadPlugin(teamCtx)
+  const teamSessionTool = teamCtx.__tools.get('dsh_session_manage')
+
+  // 1. 缺省 sessionId + 缺省 enabled → 查询当前会话状态
+  const q1 = await teamSessionTool.execute({ action: 'team' }, { signal: undefined, agent: rootAgent })
+  const q1Data = JSON.parse(q1.data)
+  check(q1.ok === true && q1Data.sessionId === 's-a1' && q1Data.enabled === false && q1Data.changed === false,
+    'team 默认查询当前会话状态（未开启）', q1.data)
+
+  // 2. 开启当前根会话 Team 模式
+  const on1 = await teamSessionTool.execute({ action: 'team', enabled: true }, { signal: undefined, agent: rootAgent })
+  const on1Data = JSON.parse(on1.data)
+  check(on1Data.enabled === true && on1Data.previous === false && on1Data.changed === true && setCalls.length === 1,
+    'team enabled=true 成功开启当前根会话', on1.data)
+  check(on1.message.includes('team_task_create') && on1.message.includes('下一步'),
+    '开启提示明确说明下一步解锁任务板', on1.message)
+
+  // 3. 幂等开启（已开启时不重复调用 setEnabled）
+  const on2 = await teamSessionTool.execute({ action: 'team', enabled: true }, { signal: undefined, agent: rootAgent })
+  const on2Data = JSON.parse(on2.data)
+  check(on2Data.enabled === true && on2Data.changed === false && setCalls.length === 1,
+    'team 幂等：已开启时不重复调用 setEnabled', on2.data)
+
+  // 4. 子代理只读查询 OK，但禁止切换开关
+  const qChild = await teamSessionTool.execute({ action: 'team' }, { signal: undefined, agent: childAgent })
+  check(JSON.parse(qChild.data).enabled === true, '子代理可以只读查询所属树的 Team 状态', qChild.data)
+  await checkThrows('子代理切换 Team 模式被拒', '只能在根会话中切换',
+    () => teamSessionTool.execute({ action: 'team', enabled: false }, { signal: undefined, agent: childAgent }))
+
+  // 5. 指定另一个已加载根会话关闭 Team 模式
+  const offOther = await teamSessionTool.execute({ action: 'team', sessionId: 's-a2', enabled: false }, { signal: undefined, agent: rootAgent })
+  const offOtherData = JSON.parse(offOther.data)
+  check(offOtherData.sessionId === 's-a2' && offOtherData.enabled === false && offOtherData.previous === true && offOtherData.changed === true,
+    'team 可显式指定其他已加载根会话关闭', offOther.data)
+
+  // 6. 未加载会话与未知会话均给出明确错误
+  await checkThrows('未加载会话拒绝实时切换', '当前未加载',
+    () => teamSessionTool.execute({ action: 'team', sessionId: 's-a3', enabled: true }, { signal: undefined, agent: rootAgent }))
+  await checkThrows('未知会话报错', '找不到会话',
+    () => teamSessionTool.execute({ action: 'team', sessionId: 's-nonexistent', enabled: true }, { signal: undefined, agent: rootAgent }))
+
+  // 7. 未挂载 agentTeams 服务时优雅报错
+  const noTeamCtx = makeCtx(makeWorld(), {})
+  await loadPlugin(noTeamCtx)
+  const noTeamTool = noTeamCtx.__tools.get('dsh_session_manage')
+  await checkThrows('缺少 agentTeams 服务时给出清晰错误', '没有挂载 agent-team 服务',
+    () => noTeamTool.execute({ action: 'team', enabled: true }, { signal: undefined, agent: rootAgent }))
+}
+
+// J. 部署 preset roster 只读查询（action: 'presets'）
+console.log('\n[会话] preset roster 只读查询（action: presets）')
+{
+  const presetWorld = makeWorld()
+  const roster = [
+    { id: 'alpha', name: 'Alpha', description: 'Plugin and preset work.', order: 10 },
+    { id: 'beta', name: 'Beta', description: 'x'.repeat(260), order: 20, broken: 'row failed: missing service' },
+  ]
+  let calls = 0
+  const agentPresets = {
+    defaultId: 'alpha',
+    async list() {
+      calls += 1
+      return roster.map((row) => ({ ...row }))
+    },
+  }
+  const presetCtx = makeCtx(presetWorld, { agentPresets })
+  await loadPlugin(presetCtx)
+  const presetTool = presetCtx.__tools.get('dsh_session_manage')
+
+  const first = await presetTool.execute({ action: 'presets' }, { signal: undefined })
+  const firstData = JSON.parse(first.data)
+  check(first.ok === true && first.action === 'presets', 'presets 返回 ok 且 action 正确')
+  check(firstData.total === 2 && firstData.defaultId === 'alpha' && firstData.source === 'agentPresets.list',
+    'presets 返回总数 / 默认值 / 来源', first.data)
+  check(firstData.presets[0]?.id === 'alpha' && firstData.presets[0]?.isDefault === true
+    && firstData.presets[0]?.order === 10, 'presets 保留 id / 默认标记 / order', first.data)
+  check(firstData.presets[1]?.broken === 'row failed: missing service'
+    && firstData.presets[1]?.descriptionTruncated === true,
+  'presets 暴露 broken 并截断超长描述', first.data)
+  check(firstData.presets[1]?.description.length <= 201,
+    'presets 描述不超过 201 字符', firstData.presets[1]?.description)
+  check(first.message.includes('默认：alpha') && first.message.includes('agentPreset'),
+    'presets 文本给出默认标记与选型提示', first.message)
+  check(calls === 1, 'presets 只调用一次 list', String(calls))
+
+  roster.push({ id: 'gamma', name: 'Gamma', description: 'Added later.', order: 30 })
+  const second = await presetTool.execute({ action: 'presets' }, { signal: undefined })
+  const secondData = JSON.parse(second.data)
+  check(secondData.total === 3 && calls === 2,
+    'presets 每次重新读取 roster（不缓存到进程生命周期）', second.data)
+
+  const emptyCtx = makeCtx(makeWorld(), { agentPresets: { async list() { return [] } } })
+  await loadPlugin(emptyCtx)
+  const empty = await emptyCtx.__tools.get('dsh_session_manage').execute({ action: 'presets' }, { signal: undefined })
+  check(empty.ok === true && JSON.parse(empty.data).total === 0 && empty.message.includes('没有可用的 agent preset'),
+    '空 roster 返回 0 并说明', empty.message)
+
+  const noPresetCtx = makeCtx(makeWorld(), {})
+  await loadPlugin(noPresetCtx)
+  await checkThrows('缺少 agentPresets 服务时给出清晰错误', '没有挂载 agent-preset 服务',
+    () => noPresetCtx.__tools.get('dsh_session_manage').execute({ action: 'presets' }, { signal: undefined }))
+}
+
 console.log(`\n======================\n${checks - failures}/${checks} 项通过`)
 if (failures > 0) {
   console.log(`${failures} 项失败`)
