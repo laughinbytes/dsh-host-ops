@@ -3,10 +3,10 @@
 > **2026-11-16 status:** npm `latest` and `next` are both **0.2.1**. The daily Desktop profile
 > is on 0.2.1. Git tag `v0.2.1` is pushed and the GitHub Release is published.
 
-> **2026-12-08 status:** 0.3.0 (`team` + `presets`) is the release candidate. npm `latest` and
-> `next` still point at 0.2.1 until the publish step below completes.
+> **2026-12-08 status:** npm `latest` and `next` are both **0.3.0**. The daily Desktop profile
+> is on 0.3.0 from npm. Git tag `v0.3.0` is pushed and the GitHub Release is published.
 
-## 0.3.0 (release candidate, 2026-12-08)
+## 0.3.0 (published, 2026-12-08)
 
 Feature release: session-level Agent Teams control and a deployment-accurate preset roster.
 
@@ -23,9 +23,19 @@ Feature release: session-level Agent Teams control and a deployment-accurate pre
 - [x] G2.5: tested-version move `0.2.2-rc.3 → 0.2.2-rc.5`: two guide entries reviewed (refusal
       code, web-search default), 0 code changes; `--strict` exits 0 with
       [`upgrade-ack.json`](./upgrade-ack.json). `engines.dsh` / peers already cover rc.5.
-- [ ] G3: `npm publish --tag next`; verify registry; promote `latest`.
-- [ ] G4: daily profile update via `plugin_manager`; read-only dogfood of `presets` and
-      `team`; Git tag `v0.3.0` + GitHub Release; rollback command recorded.
+- [x] G3: published `dsh-host-ops@0.3.0` with `--tag next` (user-run publish with 2FA).
+      Integrity `sha512-vKiR23D7xxDpDC5DyLUgmqE4q3W2dl7BGZtLrEK+Zu5aqXNBgHA/iFaoPeQMufGdqbPuIK6l+olOz51xIlm0JA==`,
+      shasum `2f4c000b7037d4625fb9e926bca14903f8eec5fb`. Clean `npm install dsh-host-ops@next`
+      → 0.3.0, `node --check` OK. Promoted with
+      `npm dist-tag add dsh-host-ops@0.3.0 latest`; registry reports `latest` and `next` = 0.3.0
+      and a clean `npm install dsh-host-ops@latest` resolves 0.3.0.
+- [x] G4: daily profile switched from the candidate tarball to the registry package via
+      `plugin_manager` (`remove_bundle` → `install_bundle dsh-host-ops@0.3.0`); profile
+      dependency is `0.3.0` and the lock integrity matches the registry. Read-only dogfood on
+      the published artifact: `presets` returns this deployment's 5 presets with `general` as
+      default; `team` reports “未开启”. Git tag `v0.3.0` pushed; GitHub Release published at
+      https://github.com/laughinbytes/dsh-host-ops/releases/tag/v0.3.0.
+      Rollback: remove `dsh-host-ops`, install `dsh-host-ops@0.2.1` via `plugin_manager`.
 
 ## 0.2.1 (published, 2026-11-16)
 
